@@ -32,6 +32,12 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
+      args:
+        # concern | full | probes — scritto in .env da install.sh
+        MODE: ${CONCERN_MODE:-full}
+      additional_contexts:
+        # sorgenti di concern-probes-runtime: servono per compilare il jar edge (full, probes)
+        probes-runtime: ${PROBES_RUNTIME_DIR:-../concern-probes-runtime}
     container_name: concern-backend
     restart: unless-stopped
     depends_on:
@@ -46,9 +52,17 @@ services:
       MYSQL_PASSWORD: "un53cur3!!"
       JWT_SECRET:     "change-this-secret-in-production"
       JAVA_OPTS:      "-Xmx2g -Xms512m"
+      # Probe Manager: URL del broker scritto negli export al posto di "local"
+      PROBES_PUBLIC_BROKER_URL: ${PROBES_PUBLIC_BROKER_URL:-}
+      # Solo Probe Manager: "local" punta al broker del Concern remoto
+      PROBES_LOCAL_BROKER_URL:  ${PROBES_LOCAL_BROKER_URL:-}
     ports:
       - "8181:8181"   # REST API
       - "61616:61616" # ActiveMQ (broker embedded)
+      - "8282:8282"   # Ingest HTTP delle probe (aperta solo con una probe con ingest avviata)
+    volumes:
+      - probes-config:/app/config/probes   # definizioni YAML delle probe (PROBES_DIR)
+      - probes-data:/app/data              # buffer offline SQLite (BUFFER_DB_PATH)
     networks:
       - concern-network
     healthcheck:
@@ -63,6 +77,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.frontend
+      args:
+        VITE_CONCERN_MODE: ${CONCERN_MODE:-full}
     container_name: concern-frontend
     restart: unless-stopped
     depends_on:
@@ -84,4 +100,8 @@ networks:
 
 volumes:
   mysql-data:
+    driver: local
+  probes-config:
+    driver: local
+  probes-data:
     driver: local

@@ -1,27 +1,72 @@
-FROM maven:3.9-eclipse-temurin-17
+# syntax=docker/dockerfile:1.7
+#
+# Backend di Concern. MODE sceglie cosa si installa (vedi install.sh):
+#   concern  solo Concern (profilo Maven concern-only, niente Probe Manager né jar edge)
+#   full     Concern + Probe Manager (default)
+#   probes   solo Probe Manager (avvio con probes.standalone.ProbeManagerMain)
+#
+# Per full e probes il jar del runtime edge (usato dagli export) si compila dai sorgenti di
+# concern-probes-runtime, passati come contesto di build aggiuntivo "probes-runtime"
+# (docker-compose: additional_contexts; docker build: --build-context probes-runtime=<dir>).
+
+ARG MODE=full
+
+# ── adapter comuni e jar edge, compilati dai sorgenti (Java 21) ──────────────
+# /out/jar: concern-probe-edge.jar (per gli export)
+# /out/m2:  concern-probe-sources nel formato del repository Maven (dipendenza del backend)
+FROM maven:3.9-eclipse-temurin-21 AS edge-build
+WORKDIR /src
+COPY --from=probes-runtime pom.xml ./pom.xml
+COPY --from=probes-runtime runtime/pom.xml ./runtime/pom.xml
+COPY --from=probes-runtime sources/pom.xml ./sources/pom.xml
+COPY --from=probes-runtime sources/src ./sources/src
+COPY --from=probes-runtime edge/pom.xml ./edge/pom.xml
+COPY --from=probes-runtime edge/src ./edge/src
+RUN mvn -q -B -DskipTests -pl sources,edge -am install \
+ && mkdir -p /out/jar /out/m2 \
+ && cp edge/target/concern-probe-edge.jar /out/jar/ \
+ && cp -r /root/.m2/repository/it/cnr/isti/labsedc/concern/probes/. /out/m2/
+
+FROM alpine:3.20 AS edge-none
+RUN mkdir -p /out/jar /out/m2
+
+# Solo lo stadio scelto viene costruito: in modalità concern i sorgenti edge non servono.
+FROM edge-build AS edge-full
+FROM edge-build AS edge-probes
+FROM edge-none  AS edge-concern
+FROM edge-${MODE} AS edge
+
+# ── backend ──────────────────────────────────────────────────────────────────
+FROM maven:3.9-eclipse-temurin-21
+ARG MODE=full
 
 WORKDIR /app
 
 # Installa curl (usato dall'healthcheck) e crea directory logs
 RUN apt-get update -qq && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
-RUN mkdir -p /app/logs && chmod 777 /app/logs
+RUN mkdir -p /app/logs /app/config/probes /app/data /app/lib/edge && chmod 777 /app/logs
+
+COPY --from=edge /out/m2/ /root/.m2/repository/it/cnr/isti/labsedc/concern/probes/
+COPY --from=edge /out/jar/ /app/lib/edge/
 
 COPY pom.xml .
 COPY src ./src
 
-RUN mvn clean compile
+RUN if [ "$MODE" = "concern" ]; then mvn clean compile -P concern-only; else mvn clean compile; fi
 
-EXPOSE 8181 61616
+EXPOSE 8181 61616 8282
 
 ENV MYSQL_HOST=mysql \
     MYSQL_PORT=3306 \
     MYSQL_DATABASE=eventdb \
     MYSQL_USER=concern \
     MYSQL_PASSWORD=un53cur3!! \
-    JWT_SECRET=change-this-secret-in-production
+    JWT_SECRET=change-this-secret-in-production \
+    CONCERN_MODE=${MODE} \
+    EDGE_JAR_PATH=/app/lib/edge/concern-probe-edge.jar
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:8181/api/health || exit 1
 
-ENTRYPOINT ["mvn", "exec:java", "-Dexec.mainClass=it.cnr.isti.labsedc.concern.rest.Main"]
+ENTRYPOINT ["sh", "-c", "if [ \"$CONCERN_MODE\" = probes ]; then MAIN=it.cnr.isti.labsedc.concern.probes.standalone.ProbeManagerMain; else MAIN=it.cnr.isti.labsedc.concern.rest.Main; fi; exec mvn exec:java -Dexec.mainClass=$MAIN"]
