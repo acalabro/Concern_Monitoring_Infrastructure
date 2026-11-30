@@ -1,0 +1,28 @@
+template:
+  id: csv-replay
+  version: 1
+  category: Data
+  title: CSV replay
+  description: Replays a CSV file row by row; the file must exist on the node running the probe.
+  params:
+    path:          { type: path, required: true, label: CSV file }
+    hasHeader:     { type: boolean, default: true, label: Header row }
+    delimiter:     { type: string, default: ",", label: Delimiter }
+    perRowDelayMs: { type: integer, default: 500, min: 0, unit: ms, label: Row delay }
+    loop:          { type: boolean, default: false, label: Loop }
+    columnFilter:  { type: string, label: Only column, description: "Emit only this column as 'value'" }
+probe:
+  name: CSV replay
+  probeType: ConcernCsvProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: csv-file
+    config:
+      path: "${param.path}"
+      hasHeader: "${param.hasHeader}"
+      delimiter: "${param.delimiter}"
+      perRowDelayMs: "${param.perRowDelayMs}"
+      loop: "${param.loop}"
+      columnFilter: "${param.columnFilter}"
+  eventTemplate: { name: CsvRow, cepType: DROOLS, senderId: "${probe.id}" }
+  buffer: { enabled: true }

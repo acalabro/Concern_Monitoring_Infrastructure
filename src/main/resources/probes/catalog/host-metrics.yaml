@@ -1,0 +1,19 @@
+template:
+  id: host-metrics
+  version: 1
+  category: System
+  title: Host metrics
+  description: CPU, memory and disk usage of the host running the probe (JDK only).
+  params:
+    intervalMs: { type: integer, default: 5000, min: 1000, unit: ms, label: Interval }
+    diskPath:   { type: path, default: /, label: Disk }
+    metric:     { type: enum, default: cpuPct, options: [cpuPct, memUsedPct, diskUsedPct, loadAverage], label: Main metric }
+probe:
+  name: Host metrics
+  probeType: ConcernHostMetricsProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: host-metrics
+    config: { intervalMs: "${param.intervalMs}", diskPath: "${param.diskPath}", metric: "${param.metric}" }
+  eventTemplate: { name: HostMetrics, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

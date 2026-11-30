@@ -1,0 +1,21 @@
+template:
+  id: mqtt-bridge
+  version: 1
+  category: Integration
+  title: MQTT bridge
+  description: Subscribes to an MQTT topic and turns each message into an event.
+  params:
+    brokerUrl: { type: url, required: true, default: "tcp://localhost:1883", label: MQTT broker }
+    topic:     { type: string, required: true, default: "sensors/#", label: Topic }
+    qos:       { type: enum, default: "0", options: ["0", "1", "2"], label: QoS }
+    username:  { type: string, label: User }
+    password:  { type: secret, label: Password, description: "Prefer ${env.MQTT_PASSWORD}" }
+probe:
+  name: MQTT bridge
+  probeType: ConcernMqttProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: mqtt
+    config: { brokerUrl: "${param.brokerUrl}", topic: "${param.topic}", qos: "${param.qos}", username: "${param.username}", password: "${param.password}" }
+  eventTemplate: { name: MqttMessage, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

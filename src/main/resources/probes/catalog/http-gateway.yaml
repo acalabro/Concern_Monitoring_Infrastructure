@@ -1,0 +1,22 @@
+template:
+  id: http-gateway
+  version: 1
+  category: Integration
+  title: HTTP push gateway
+  description: External senders POST JSON to :8282/ingest/<path>; each request becomes an event.
+  params:
+    path:      { type: string, required: true, default: my-gateway, label: Ingest path, description: "URL segment: POST /ingest/<path>" }
+    authToken: { type: secret, label: Bearer token, description: "Leave empty for an open endpoint, or use ${env.INGEST_TOKEN}" }
+    rateLimitPerSecond: { type: integer, default: 0, min: 0, unit: req/s, label: Rate limit, description: 0 = unlimited }
+probe:
+  name: HTTP gateway
+  probeType: ConcernGatewayProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  ingest:
+    enabled: true
+    path: "${param.path}"
+    authToken: "${param.authToken}"
+    rateLimitPerSecond: "${param.rateLimitPerSecond}"
+    payloadMode: passthrough
+  eventTemplate: { name: GatewayReading, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

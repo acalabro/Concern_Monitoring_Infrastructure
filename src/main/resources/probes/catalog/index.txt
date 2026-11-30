@@ -1,0 +1,10 @@
+# Template di serie del catalogo, uno per riga (letti da TemplateRegistry)
+synthetic-generator.yaml
+http-gateway.yaml
+csv-replay.yaml
+log-tail.yaml
+sysfs-temperature.yaml
+http-json-poll.yaml
+host-metrics.yaml
+tcp-check.yaml
+mqtt-bridge.yaml
