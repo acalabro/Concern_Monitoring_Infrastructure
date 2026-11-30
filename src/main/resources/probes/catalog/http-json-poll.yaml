@@ -1,0 +1,19 @@
+template:
+  id: http-json-poll
+  version: 1
+  category: Integration
+  title: HTTP / JSON poll
+  description: Polls a URL and emits the JSON response, or a single field of it.
+  params:
+    url:        { type: url, required: true, label: URL }
+    intervalMs: { type: integer, default: 5000, min: 100, unit: ms, label: Interval }
+    jsonPath:   { type: string, label: JSON field, description: "Dotted path, e.g. data.temperature; empty = whole response" }
+probe:
+  name: HTTP poll
+  probeType: ConcernHttpPollProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: http-poll
+    config: { url: "${param.url}", intervalMs: "${param.intervalMs}", responseFormat: json, jsonPath: "${param.jsonPath}" }
+  eventTemplate: { name: PolledValue, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

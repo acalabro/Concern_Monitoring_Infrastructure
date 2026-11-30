@@ -1,0 +1,20 @@
+template:
+  id: tcp-check
+  version: 1
+  category: Network
+  title: TCP reachability and latency
+  description: Checks that a TCP endpoint accepts connections; value is the latency in ms, -1 when unreachable.
+  params:
+    host:       { type: string, required: true, label: Host }
+    port:       { type: integer, required: true, min: 1, max: 65535, label: Port }
+    intervalMs: { type: integer, default: 10000, min: 1000, unit: ms, label: Interval }
+    timeoutMs:  { type: integer, default: 3000, min: 100, unit: ms, label: Timeout }
+probe:
+  name: TCP check
+  probeType: ConcernTcpCheckProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: tcp-check
+    config: { host: "${param.host}", port: "${param.port}", intervalMs: "${param.intervalMs}", timeoutMs: "${param.timeoutMs}" }
+  eventTemplate: { name: TcpCheck, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

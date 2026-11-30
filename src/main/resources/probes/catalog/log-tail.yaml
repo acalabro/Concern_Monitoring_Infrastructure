@@ -1,0 +1,18 @@
+template:
+  id: log-tail
+  version: 1
+  category: System
+  title: Log tail
+  description: Follows a log file and emits one event per new line.
+  params:
+    path:           { type: path, required: true, default: /var/log/syslog, label: Log file }
+    pollIntervalMs: { type: integer, default: 1000, min: 100, unit: ms, label: Check interval }
+probe:
+  name: Log tail
+  probeType: ConcernLogProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: tail-file
+    config: { path: "${param.path}", mode: tail, pollIntervalMs: "${param.pollIntervalMs}", fromBeginning: false }
+  eventTemplate: { name: LogLine, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

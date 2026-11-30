@@ -1,0 +1,19 @@
+template:
+  id: synthetic-generator
+  version: 1
+  category: Testing
+  title: Synthetic generator
+  description: Random values at a fixed rate, to test rules and the end-to-end chain.
+  params:
+    intervalMs: { type: integer, default: 1000, min: 100, unit: ms, label: Interval }
+    valueMin:   { type: number, default: 0, label: Min value }
+    valueMax:   { type: number, default: 100, label: Max value }
+probe:
+  name: Synthetic generator
+  probeType: ConcernSyntheticProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: synthetic
+    config: { intervalMs: "${param.intervalMs}", valueMin: "${param.valueMin}", valueMax: "${param.valueMax}" }
+  eventTemplate: { name: SyntheticReading, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }

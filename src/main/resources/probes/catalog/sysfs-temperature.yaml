@@ -1,0 +1,18 @@
+template:
+  id: sysfs-temperature
+  version: 1
+  category: System
+  title: sysfs sensor
+  description: Re-reads a one-line sysfs file, e.g. a thermal zone in millidegrees Celsius.
+  params:
+    path:       { type: path, required: true, default: /sys/class/thermal/thermal_zone0/temp, label: Sensor file }
+    intervalMs: { type: integer, default: 1000, min: 100, unit: ms, label: Interval }
+probe:
+  name: sysfs sensor
+  probeType: ConcernTemperatureProbe
+  broker: { url: local, topic: DROOLS-InstanceOne }
+  source:
+    type: tail-file
+    config: { path: "${param.path}", mode: poll, pollIntervalMs: "${param.intervalMs}" }
+  eventTemplate: { name: TemperatureReading, cepType: DROOLS, senderId: "${probe.id}", dataField: "${payload.value}" }
+  buffer: { enabled: true }
