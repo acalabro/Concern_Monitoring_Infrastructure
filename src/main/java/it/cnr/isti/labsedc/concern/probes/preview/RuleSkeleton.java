@@ -13,6 +13,9 @@ import java.util.Set;
  */
 public final class RuleSkeleton {
 
+    /** Package delle regole generate, distinto da quello di startupRule.drl. */
+    public static final String PACKAGE = "it.cnr.isti.labsedc.concern.probes.rules";
+
     private static final Set<String> OPERATORS = Set.of(">", ">=", "<", "<=", "==", "!=");
 
     private RuleSkeleton() { }
@@ -33,7 +36,9 @@ public final class RuleSkeleton {
                 ? String.format(Locale.ROOT, "%.1f", threshold) : String.valueOf(threshold);
         String label = path.startsWith("payload.") ? path.substring(8) : path;
 
-        return "package it.cnr.isti.labsedc.concern.event;\n"
+        // Package proprio: il core unisce le regole caricate a caldo (kbase.addPackages) al package
+        // esistente, e lì gli import del nuovo file non valgono per i vincoli MVEL.
+        return "package " + PACKAGE + ";\n"
              + "\n"
              + "import it.cnr.isti.labsedc.concern.event.ConcernBaseEvent;\n"
              + "import it.cnr.isti.labsedc.concern.utils.ProbeUtils;\n"
