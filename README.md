@@ -207,7 +207,11 @@ docker-compose up -d
 <!-- TODO image: export dialog for several probes -->
 ![Probe Export](https://github.com/acalabro/Concern_Monitoring_Infrastructure/blob/master/src/main/resources/img/7.jpg?raw=true)
 <!-- TODO image: Fleet view with probes on edge nodes -->
-![Probe Fleet](https://github.com/acalabro/Concern_Monitoring_Infrastructure/blob/master/src/main/resources/img/8.jpg?raw=true)
+![Overview](https://github.com/acalabro/Concern_Monitoring_Infrastructure/blob/master/src/main/resources/img/overview.jpg?raw=true)
+
+![Rules Editor](https://github.com/acalabro/Concern_Monitoring_Infrastructure/blob/master/src/main/resources/img/ruleseditor.jpg?raw=true)
+
+![Violation Monitor](https://github.com/acalabro/Concern_Monitoring_Infrastructure/blob/master/src/main/resources/img/violationsmonitor.jpg?raw=true)
 
 
 ## 📝 License
