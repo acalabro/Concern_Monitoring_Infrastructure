@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import RulesManagement from './RulesManagement';
+import ProbesManagement from './probes/ProbesManagement';
+import ProbesOnlyDashboard from './probes/ProbesOnlyDashboard';
 import LoginPage from './LoginPage';
 import { useAuth } from './context/AuthContext';
 import {
@@ -18,6 +20,9 @@ import './App.css';
 // URL del Probes Manager — sovrascrivibile via VITE_PROBES_MANAGER_URL in .env.local
 const PROBES_MANAGER_URL = import.meta.env.VITE_PROBES_MANAGER_URL ?? 'http://localhost:8080/ui/';
 
+// Modalità di installazione: full | concern | probes (VITE_CONCERN_MODE, impostata da install.sh)
+const CONCERN_MODE = import.meta.env.VITE_CONCERN_MODE ?? 'full';
+
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
 
 function App() {
@@ -25,6 +30,7 @@ function App() {
 
   // Show login page when not authenticated
   if (!auth) return <LoginPage />;
+  if (CONCERN_MODE === 'probes') return <ProbesOnlyDashboard logout={logout} isAdmin={isAdmin} username={auth.username} role={auth.role} />;
 
   return <Dashboard logout={logout} isAdmin={isAdmin} username={auth.username} role={auth.role} />;
 }
@@ -205,6 +211,7 @@ function Dashboard({ logout, isAdmin, username, role }) {
         <button className={activeTab === 'events'     ? 'active' : ''} onClick={() => setActiveTab('events')}>Events</button>
         <button className={activeTab === 'violations' ? 'active' : ''} onClick={() => setActiveTab('violations')}>Violations</button>
         <button className={activeTab === 'rules'      ? 'active' : ''} onClick={() => setActiveTab('rules')}>Rules</button>
+        {CONCERN_MODE !== 'concern' && <button className={activeTab === 'probes'     ? 'active' : ''} onClick={() => setActiveTab('probes')}>Probes</button>}
         <button className={activeTab === 'system'     ? 'active' : ''} onClick={() => setActiveTab('system')}>System</button>
       </div>
 
@@ -214,6 +221,7 @@ function Dashboard({ logout, isAdmin, username, role }) {
         {activeTab === 'events'     && <EventsTab stats={eventsStats} />}
         {activeTab === 'violations' && <ViolationsTab stats={violationsStats} />}
         {activeTab === 'rules'      && <RulesTab rules={rules} onRefresh={fetchData} isAdmin={isAdmin} />}
+        {activeTab === 'probes'     && <ProbesManagement isAdmin={isAdmin} />}
         {activeTab === 'system'     && <SystemTab metrics={metrics} systemStatus={systemStatus} systemInfo={systemInfo} />}
       </div>
     </div>
